@@ -77,3 +77,7 @@ aggregators in production.
 
 - All Python deps pinned via `requirements.txt`
 - Shared `llm_client.py` vendored (not a third-party package)
+
+## Contact
+
+Responsible disclosure: **g@abejar.net**
