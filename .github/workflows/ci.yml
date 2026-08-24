@@ -1,0 +1,37 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check src tests
+      - name: mypy (strict)
+        if: matrix.python-version == '3.12'
+        run: mypy --strict src/flab
+      - name: tests + coverage
+        run: pytest --cov=flab --cov-report=term-missing --cov-fail-under=90
+
+  findings-hold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -e .
+      - name: robust aggregation must defend poison yet leak fully
+        run: |
+          python -m flab matrix
+          python -m flab decompose
+          python -m flab matrix --json | python -c "import json,sys; d=json.load(sys.stdin); m=next(r for r in d if r['defense']=='robust (median)'); assert m['poisoned_accuracy']>=m['clean_accuracy']-0.05 and m['privacy_leakage']>0.99, m; print('finding holds: median poison-defended, leakage %.2f' % m['privacy_leakage'])"
